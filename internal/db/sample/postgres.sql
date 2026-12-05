@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS sample_output (
+    id BIGSERIAL PRIMARY KEY,
+    label TEXT NOT NULL,
+    amount DOUBLE PRECISION NOT NULL,
+    row_hash VARCHAR(32) NOT NULL UNIQUE,
+    job_id INT NOT NULL,
+    extra_data JSON,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ
+);

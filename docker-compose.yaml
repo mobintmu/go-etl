@@ -1,0 +1,75 @@
+name: go_etl
+
+x-postgres: &postgres
+  image: postgres:16-alpine
+  healthcheck:
+    test:
+      - CMD-SHELL
+      - >-
+        pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+services:
+  postgres:
+    <<: *postgres
+    environment:
+      POSTGRES_USER: ${PG_USER:-user}
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-pass}
+      POSTGRES_DB: ${PG_DB:-go_etl}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${PG_PORT:-5432}:5432"
+
+  postgres-read:
+    <<: *postgres
+    profiles: [postgres-read]
+    environment:
+      POSTGRES_USER: ${READ_TEST_PG_USER:-user-read}
+      POSTGRES_PASSWORD: ${READ_TEST_PG_PASSWORD:-pass-read}
+      POSTGRES_DB: ${READ_TEST_PG_DB:-go_etl}
+    volumes:
+      - postgres-read-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${READ_TEST_PG_PORT:-5433}:5432"
+
+  postgres-write:
+    <<: *postgres
+    profiles: [test]
+    environment:
+      POSTGRES_USER: ${WRITE_TEST_PG_USER:-user-write}
+      POSTGRES_PASSWORD: ${WRITE_TEST_PG_PASSWORD:-pass-write}
+      POSTGRES_DB: ${WRITE_TEST_PG_DB:-go_etl}
+    volumes:
+      - postgres-write-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${WRITE_TEST_PG_PORT:-5434}:5432"
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    profiles: [test]
+    environment:
+      CLICKHOUSE_DB: ${CH_TEST_DB:-go_etl}
+      CLICKHOUSE_USER: ${CH_TEST_USER:-test}
+      CLICKHOUSE_PASSWORD: ${CH_TEST_PASSWORD:-pass-test}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - clickhouse-test-data:/var/lib/clickhouse
+    ports:
+      - "127.0.0.1:${CH_TEST_PORT:-8990}:9000"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          clickhouse-client --user "$${CLICKHOUSE_USER}" --password "$${CLICKHOUSE_PASSWORD}" --database "$${CLICKHOUSE_DB}" --query 'SELECT 1'
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:
+  postgres-read-data:
+  postgres-write-data:
+  clickhouse-test-data:

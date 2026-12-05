@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+coverage.out
+report.json
+.scannerwork/
+.vscode/
+bin/
